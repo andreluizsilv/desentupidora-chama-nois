@@ -49,6 +49,14 @@ railway_hostname = os.environ.get('RAILWAY_PUBLIC_DOMAIN')
 if railway_hostname and railway_hostname not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(railway_hostname)
 
+custom_hostnames = (
+    'desentupidora-chamanois.net.br',
+    'www.desentupidora-chamanois.net.br',
+)
+for hostname in custom_hostnames:
+    if hostname not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(hostname)
+
 if not DEBUG and not ALLOWED_HOSTS:
     raise ImproperlyConfigured(
         'Set DJANGO_ALLOWED_HOSTS to the production host names.'
@@ -205,6 +213,10 @@ if railway_hostname:
     railway_origin = f'https://{railway_hostname}'
     if railway_origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(railway_origin)
+for hostname in custom_hostnames:
+    custom_origin = f'https://{hostname}'
+    if custom_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(custom_origin)
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field

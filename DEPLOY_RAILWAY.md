@@ -45,6 +45,14 @@ créditos gratuitos. Confira **Usage** e **Billing** no painel com frequência.
    fornecido pelo Railway funciona no Free; domínio personalizado não está
    incluído nesse plano. Se o domínio for criado antes do primeiro deploy,
    configure `DJANGO_ALLOWED_HOSTS` com o hostname já nessa etapa.
+   Para usar `desentupidora-chamanois.net.br`, adicione esse domínio em
+   **Settings → Networking → Custom Domain** no serviço web. Copie os registros
+   DNS que a Railway mostrar e configure-os no painel DNS do Registro.br. Se
+   também quiser que `www.desentupidora-chamanois.net.br` funcione, adicione-o
+   como outro domínio personalizado na Railway e configure os registros
+   correspondentes no Registro.br. Aguarde a propagação do DNS e a emissão do
+   certificado HTTPS. O Django já permite esses dois hostnames e suas origens
+   HTTPS; essa alteração precisa ser publicada no serviço.
 6. Para preservar as mídias após reinicializações, adicione um volume ao serviço
    web no caminho `/data`. O Railway define automaticamente
    `RAILWAY_VOLUME_MOUNT_PATH`; o projeto grava os uploads em
