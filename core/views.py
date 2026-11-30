@@ -4,6 +4,7 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.models import Group
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -251,6 +252,82 @@ def novo_trabalho(request):
         'core/dashboard/novo_trabalho.html',
         context
     )
+
+
+@login_required(login_url='core:dashboard_login')
+@permission_required(
+    'core.change_trabalhorealizado',
+    raise_exception=True,
+)
+def editar_trabalho(request, trabalho_id):
+    trabalho = get_object_or_404(TrabalhoRealizado, pk=trabalho_id)
+    arquivos_anteriores = [
+        arquivo.name
+        for arquivo in (trabalho.arquivo_antes, trabalho.arquivo_depois)
+        if arquivo
+    ]
+
+    if request.method == 'POST':
+        form = TrabalhoRealizadoForm(
+            request.POST,
+            request.FILES,
+            instance=trabalho,
+        )
+        if form.is_valid():
+            trabalho = form.save()
+            _excluir_arquivos_nao_referenciados(arquivos_anteriores)
+            messages.success(
+                request,
+                f'O trabalho "{trabalho.titulo}" foi atualizado.',
+            )
+            return redirect('core:trabalhos')
+    else:
+        form = TrabalhoRealizadoForm(instance=trabalho)
+
+    return render(
+        request,
+        'core/dashboard/novo_trabalho.html',
+        {
+            'form': form,
+            'trabalho': trabalho,
+        },
+    )
+
+
+@login_required(login_url='core:dashboard_login')
+@permission_required(
+    'core.delete_trabalhorealizado',
+    raise_exception=True,
+)
+@require_POST
+def excluir_trabalho(request, trabalho_id):
+    trabalho = get_object_or_404(TrabalhoRealizado, pk=trabalho_id)
+    titulo = trabalho.titulo
+    arquivos = [
+        arquivo.name
+        for arquivo in (trabalho.arquivo_antes, trabalho.arquivo_depois)
+        if arquivo
+    ]
+
+    trabalho.delete()
+    _excluir_arquivos_nao_referenciados(arquivos)
+    messages.success(
+        request,
+        f'O trabalho "{titulo}" foi excluído permanentemente.',
+    )
+    return redirect('core:trabalhos')
+
+
+def _excluir_arquivos_nao_referenciados(nomes_arquivos):
+    armazenamento = TrabalhoRealizado._meta.get_field(
+        'arquivo_antes'
+    ).storage
+    for nome in set(nomes_arquivos):
+        ainda_referenciado = TrabalhoRealizado.objects.filter(
+            Q(arquivo_antes=nome) | Q(arquivo_depois=nome)
+        ).exists()
+        if not ainda_referenciado:
+            armazenamento.delete(nome)
 
 
 @login_required(login_url='core:dashboard_login')

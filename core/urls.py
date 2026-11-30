@@ -108,4 +108,16 @@ urlpatterns = [
         views.novo_trabalho,
         name='novo_trabalho'
     ),
+
+    path(
+        'dashboard/trabalhos/<int:trabalho_id>/editar/',
+        views.editar_trabalho,
+        name='editar_trabalho'
+    ),
+
+    path(
+        'dashboard/trabalhos/<int:trabalho_id>/excluir/',
+        views.excluir_trabalho,
+        name='excluir_trabalho'
+    ),
 ]

@@ -18,6 +18,16 @@ Trabalhos | Chama Nóis
 
 <div class="container py-5">
 
+    {% if messages %}
+        {% for message in messages %}
+            <div
+                class="alert alert-{{ message.tags|default:'info' }}"
+                role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
     <div class="d-flex
                 justify-content-between
                 align-items-center
@@ -99,6 +109,31 @@ Trabalhos | Chama Nóis
 
                             </small>
 
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            {% if perms.core.change_trabalhorealizado %}
+                                <a
+                                    href="{% url 'core:editar_trabalho' trabalho.id %}"
+                                    class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>
+                                    Editar
+                                </a>
+                            {% endif %}
+                            {% if perms.core.delete_trabalhorealizado %}
+                                <form
+                                    method="post"
+                                    action="{% url 'core:excluir_trabalho' trabalho.id %}"
+                                    onsubmit="return confirm('Excluir permanentemente o trabalho {{ trabalho.titulo|escapejs }}? Os arquivos deste trabalho também poderão ser removidos.');">
+                                    {% csrf_token %}
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash me-1" aria-hidden="true"></i>
+                                        Excluir
+                                    </button>
+                                </form>
+                            {% endif %}
                         </div>
 
                     </div>

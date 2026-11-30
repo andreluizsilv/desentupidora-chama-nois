@@ -1,6 +1,9 @@
+from tempfile import TemporaryDirectory
+
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from config.views import server_error
@@ -499,6 +502,136 @@ class DashboardPermissionsTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(
             get_user_model().objects.filter(username='another').exists()
+        )
+
+
+class WorkManagementActionsTest(TestCase):
+    def setUp(self):
+        self.media_directory = TemporaryDirectory()
+        self.addCleanup(self.media_directory.cleanup)
+        media_settings = override_settings(
+            MEDIA_ROOT=self.media_directory.name
+        )
+        media_settings.enable()
+        self.addCleanup(media_settings.disable)
+
+        self.user = get_user_model().objects.create_user(
+            username='gerenciador',
+            password='Senha-segura-123!',
+        )
+        self.user.groups.add(
+            Group.objects.get(name='Gerenciador de trabalhos')
+        )
+        self.client.force_login(self.user)
+        self.trabalho = TrabalhoRealizado.objects.create(
+            titulo='Desentupimento inicial',
+            arquivo_antes=SimpleUploadedFile(
+                'antes.jpg',
+                b'imagem original',
+                content_type='image/jpeg',
+            ),
+            arquivo_depois=SimpleUploadedFile(
+                'depois.jpg',
+                b'imagem depois',
+                content_type='image/jpeg',
+            ),
+        )
+
+    def test_work_manager_can_edit_work_and_replace_media(self):
+        arquivo_antes_original = self.trabalho.arquivo_antes.name
+        arquivo_depois_original = self.trabalho.arquivo_depois.name
+        list_response = self.client.get(reverse('core:trabalhos'))
+        edit_url = reverse(
+            'core:editar_trabalho',
+            args=[self.trabalho.pk],
+        )
+
+        self.assertContains(list_response, 'Editar')
+        self.assertContains(list_response, 'Excluir')
+        response = self.client.get(edit_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Editar trabalho')
+
+        response = self.client.post(
+            edit_url,
+            {
+                'titulo': 'Desentupimento atualizado',
+                'descricao': 'Serviço concluído.',
+                'publicado': 'on',
+                'arquivo_antes': SimpleUploadedFile(
+                    'antes-atualizado.jpg',
+                    b'nova imagem',
+                    content_type='image/jpeg',
+                ),
+            },
+        )
+
+        self.assertRedirects(response, reverse('core:trabalhos'))
+        self.trabalho.refresh_from_db()
+        self.assertEqual(self.trabalho.titulo, 'Desentupimento atualizado')
+        self.assertTrue(self.trabalho.publicado)
+        self.assertNotEqual(
+            self.trabalho.arquivo_antes.name,
+            arquivo_antes_original,
+        )
+        self.assertFalse(
+            self.trabalho.arquivo_antes.storage.exists(
+                arquivo_antes_original
+            )
+        )
+        self.assertEqual(
+            self.trabalho.arquivo_depois.name,
+            arquivo_depois_original,
+        )
+        self.assertTrue(
+            self.trabalho.arquivo_depois.storage.exists(
+                arquivo_depois_original
+            )
+        )
+
+    def test_work_manager_can_delete_work_and_its_media(self):
+        nomes_arquivos = (
+            self.trabalho.arquivo_antes.name,
+            self.trabalho.arquivo_depois.name,
+        )
+        armazenamento = self.trabalho.arquivo_antes.storage
+        delete_url = reverse(
+            'core:excluir_trabalho',
+            args=[self.trabalho.pk],
+        )
+
+        response = self.client.get(delete_url)
+        self.assertEqual(response.status_code, 405)
+
+        response = self.client.post(delete_url)
+
+        self.assertRedirects(response, reverse('core:trabalhos'))
+        self.assertFalse(
+            TrabalhoRealizado.objects.filter(pk=self.trabalho.pk).exists()
+        )
+        for nome in nomes_arquivos:
+            self.assertFalse(armazenamento.exists(nome))
+
+    def test_user_without_change_or_delete_permissions_is_denied(self):
+        self.user.groups.clear()
+
+        edit_response = self.client.get(
+            reverse(
+                'core:editar_trabalho',
+                args=[self.trabalho.pk],
+            )
+        )
+        delete_response = self.client.post(
+            reverse(
+                'core:excluir_trabalho',
+                args=[self.trabalho.pk],
+            )
+        )
+
+        self.assertEqual(edit_response.status_code, 403)
+        self.assertEqual(delete_response.status_code, 403)
+        self.assertTrue(
+            TrabalhoRealizado.objects.filter(pk=self.trabalho.pk).exists()
         )
 
 

@@ -3,7 +3,7 @@
 
 
 {% block title %}
-Novo trabalho | Chama Nóis
+{% if trabalho %}Editar trabalho{% else %}Novo trabalho{% endif %} | Chama Nóis
 {% endblock %}
 
 
@@ -25,11 +25,15 @@ Novo trabalho | Chama Nóis
         </span>
 
         <h1>
-            Novo trabalho
+            {% if trabalho %}Editar trabalho{% else %}Novo trabalho{% endif %}
         </h1>
 
         <p>
-            Publique fotos ou vídeos do antes e depois do serviço.
+            {% if trabalho %}
+                Atualize as informações, fotos ou vídeos deste serviço.
+            {% else %}
+                Publique fotos ou vídeos do antes e depois do serviço.
+            {% endif %}
         </p>
 
     </div>
@@ -135,9 +139,9 @@ Novo trabalho | Chama Nóis
                     type="submit"
                     class="btn btn-success">
 
-                    <i class="bi bi-cloud-arrow-up"></i>
+                    <i class="bi {% if trabalho %}bi-check-circle{% else %}bi-cloud-arrow-up{% endif %}"></i>
 
-                    Publicar trabalho
+                    {% if trabalho %}Salvar alterações{% else %}Publicar trabalho{% endif %}
 
                 </button>
 
